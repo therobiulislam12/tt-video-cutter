@@ -2,6 +2,8 @@
 
 Cut part of a YouTube video and save it as an MP4. It runs only on your computer.
 
+**Windows only.** This app runs on Windows 10 or 11. It does not work on Mac, Linux or phones.
+
 Only download videos you own or have permission to use.
 
 ## What you need
