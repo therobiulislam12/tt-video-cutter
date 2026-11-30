@@ -6,6 +6,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import uuid
 import webbrowser
@@ -17,7 +18,8 @@ from urllib.parse import parse_qs, quote, urlparse
 import imageio_ffmpeg
 
 ROOT = Path(__file__).resolve().parent
-DOWNLOADS = ROOT / "downloads"
+# Clips wait here only until the browser downloads them; emptied on start and quit.
+CLIPS = Path(tempfile.gettempdir()) / "video-cutter-clips"
 BIN = ROOT / "bin"
 PORT = int(os.environ.get("PORT", "8765"))
 QUALITIES = {360, 480, 720, 1080, 1440, 2160}
@@ -115,7 +117,7 @@ def run_job(job_id, vid, start, end, quality, exact):
         "-S", f"res:{quality},vcodec:h264,acodec:m4a",
         "--merge-output-format", "mp4",
         "--windows-filenames", "--force-overwrites",
-        "-o", str(DOWNLOADS / name),
+        "-o", str(CLIPS / name),
         "--no-quiet", "--progress", "--newline",
         "--print", "after_move:SAVED:%(filepath)s",
     ]
@@ -186,7 +188,7 @@ class Handler(BaseHTTPRequestHandler):
         if job and kind == "status":
             return self.send_json(job)
         if job and kind == "file" and job.get("file"):
-            return self.send_file(DOWNLOADS / job["file"])
+            return self.send_file(CLIPS / job["file"])
         self.send_json({"error": "Not found"}, 404)
 
     def send_file(self, path):
@@ -241,7 +243,6 @@ class Server(ThreadingHTTPServer):
 
 
 def main():
-    DOWNLOADS.mkdir(exist_ok=True)
     ffmpeg_path()
     address = f"http://127.0.0.1:{PORT}"
     try:
@@ -251,6 +252,8 @@ def main():
         if "--no-browser" not in sys.argv:
             webbrowser.open(address)
         return 0
+    shutil.rmtree(CLIPS, ignore_errors=True)
+    CLIPS.mkdir(exist_ok=True)
     print(f"Video Cutter is running at {address}")
     if "--no-browser" not in sys.argv:
         webbrowser.open(address)
@@ -258,6 +261,7 @@ def main():
         server.serve_forever()
     except KeyboardInterrupt:
         pass
+    shutil.rmtree(CLIPS, ignore_errors=True)
     return 0
 
 

@@ -283,7 +283,7 @@ $('create').onclick = async () => {
     $('save').href = '/file/' + job;
     $('save').hidden = false;
     $('save').click();
-    say('Done. Also saved in the "downloads" folder as ' + state.file);
+    say('Done. Check your browser downloads for ' + state.file);
   } catch (error) {
     say(error.message, true);
   }
