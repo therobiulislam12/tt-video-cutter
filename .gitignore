@@ -1,0 +1,6 @@
+.venv/
+bin/
+downloads/
+__pycache__/
+*.zip
+*.lnk

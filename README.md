@@ -1,4 +1,4 @@
-# Video Cutter
+# tt-video-cutter
 
 Cut part of a YouTube video and save it as an MP4. It runs only on your computer.
 
@@ -33,4 +33,3 @@ Windows, plus these two free programs. Install them before the first run:
 The first run also needs an internet connection.
 
 Only download videos you own or have permission to use.
-# tt-video-cutter

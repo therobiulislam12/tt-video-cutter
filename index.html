@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video Cutter</title>
+<style>
+  :root { --blue: #4f6ef7; --ink: #1c1e26; --muted: #6b7080; --line: #e4e6ee; --soft: #f4f5f9; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font: 15px/1.4 "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--soft); }
+  header { display: flex; align-items: center; gap: 24px; padding: 12px 24px; background: #fff; border-bottom: 1px solid var(--line); }
+  #quit { margin-left: auto; color: var(--muted); }
+  .brand { font-size: 21px; font-weight: 700; color: var(--blue); white-space: nowrap; }
+  #load { display: flex; gap: 8px; flex: 1; max-width: 760px; }
+  main { max-width: clamp(980px, calc((100vh - 300px) * 16 / 9 + 460px), 1320px); margin: 0 auto; padding: 10px 24px 12px; }
+  input, select, button { font: inherit; color: inherit; border-radius: 8px; border: 1px solid var(--line); padding: 8px 12px; background: #fff; }
+  button { cursor: pointer; font-weight: 600; }
+  button:hover:not(:disabled) { filter: brightness(.96); }
+  button:disabled { opacity: .5; cursor: default; }
+  .primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .outline { color: var(--blue); border-color: var(--blue); }
+  #url { flex: 1; min-width: 0; background: var(--soft); }
+  #message { min-height: 21px; margin: 0 0 8px; color: var(--muted); overflow-wrap: anywhere; }
+  #message.error { color: #c62828; }
+  #editor { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 16px; align-items: start; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .video { aspect-ratio: 16 / 9; background: #000; border-radius: 10px; overflow: hidden; }
+  .video iframe { width: 100%; height: 100%; border: 0; display: block; }
+  h1 { font-size: 16px; margin: 10px 0 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  h2 { font-size: 14px; margin: 0 0 8px; }
+  h2 span { float: right; font-weight: 400; color: var(--blue); font-variant-numeric: tabular-nums; }
+  .slider { position: relative; height: 40px; margin: 0 2px; }
+  .slider .track, .slider .fill { position: absolute; top: 6px; height: 28px; border-radius: 6px; }
+  .slider .track { left: 0; right: 0; background: var(--line); }
+  .slider .fill { background: rgba(79, 110, 247, .28); border-block: 3px solid var(--blue); border-radius: 0; }
+  .slider input { position: absolute; inset: 0; width: 100%; height: 40px; margin: 0; padding: 0; border: 0; background: none; appearance: none; pointer-events: none; }
+  .slider input::-webkit-slider-thumb { appearance: none; width: 14px; height: 40px; border: 2px solid #fff; border-radius: 5px; background: var(--blue); box-shadow: 0 1px 4px rgba(0,0,0,.35); pointer-events: auto; cursor: ew-resize; }
+  .slider input::-moz-range-thumb { width: 10px; height: 36px; border: 2px solid #fff; border-radius: 5px; background: var(--blue); pointer-events: auto; cursor: ew-resize; }
+  .scale { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 6px; font-size: 13px; color: var(--muted); }
+  .scale strong { color: var(--ink); }
+  .panel { display: grid; gap: 9px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); min-width: 0; }
+  label input, label select { width: 100%; font-size: 15px; font-weight: 400; color: var(--ink); }
+  .time { text-align: center; font-variant-numeric: tabular-nums; }
+  .field { display: grid; gap: 6px; align-content: start; }
+  .small { padding: 6px; font-size: 12px; color: var(--blue); }
+  #create { padding: 11px; font-size: 16px; }
+  progress { width: 100%; accent-color: var(--blue); }
+  #save { text-align: center; color: var(--blue); font-weight: 600; }
+  @media (max-width: 900px) {
+    header { flex-wrap: wrap; gap: 10px; }
+    #load { flex-basis: 100%; }
+    #editor { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">✂ Video Cutter</div>
+  <form id="load">
+    <input id="url" placeholder="Paste a YouTube link" autocomplete="off" required>
+    <button id="loadButton" class="primary">Load video</button>
+  </form>
+  <button type="button" id="quit" title="Stop the app">Quit</button>
+</header>
+<main>
+  <div id="message" role="status">Paste a YouTube link at the top to start.</div>
+
+  <div id="editor" hidden>
+    <section class="card">
+      <div class="video"><div id="player"></div></div>
+      <h1 id="title"></h1>
+      <div class="slider">
+        <div class="track"></div><div class="fill" id="fill"></div>
+        <input type="range" id="startRange" step="0.1" aria-label="Start">
+        <input type="range" id="endRange" step="0.1" aria-label="End">
+      </div>
+      <div class="scale">
+        <button type="button" class="outline" id="preview">▶ Play selected part</button>
+        <span>Clip length <strong id="length"></strong></span>
+        <span>Video <span id="total"></span></span>
+      </div>
+    </section>
+
+    <aside class="card panel">
+      <section>
+        <h2>Selected part <span id="selection"></span></h2>
+        <div class="video"><div id="clipPlayer"></div></div>
+      </section>
+      <div class="pair">
+        <div class="field">
+          <label>Start <input id="start" class="time"></label>
+          <button type="button" class="small" id="setStart">Use player time</button>
+        </div>
+        <div class="field">
+          <label>End <input id="end" class="time"></label>
+          <button type="button" class="small" id="setEnd">Use player time</button>
+        </div>
+      </div>
+      <div class="pair">
+        <label>Quality <select id="quality"></select></label>
+        <label>Cut type
+          <select id="mode">
+            <option value="exact">Exact (slower)</option>
+            <option value="fast">Fast (less precise)</option>
+          </select>
+        </label>
+      </div>
+      <button type="button" class="primary" id="create">Create clip</button>
+      <progress id="progress" max="100" hidden></progress>
+      <a id="save" hidden>Download clip</a>
+    </aside>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let video = null, player = null, playerReady = false, start = 0, end = 0;
+let clipPlayer = null, clipReady = false;
+
+const apiReady = new Promise(resolve => { window.onYouTubeIframeAPIReady = resolve; });
+document.head.append(Object.assign(document.createElement('script'), { src: 'https://www.youtube.com/iframe_api' }));
+
+function say(text, isError = false) {
+  $('message').textContent = text;
+  $('message').className = isError ? 'error' : '';
+}
+
+async function api(path, body) {
+  const response = await fetch(path, body && {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  }).catch(() => { throw new Error('The cutter is not running. Open start.bat again.'); });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error);
+  return data;
+}
+
+function format(seconds) {
+  let tenths = Math.round(seconds * 10);
+  const h = Math.floor(tenths / 36000), m = Math.floor(tenths / 600) % 60, s = (tenths % 600) / 10;
+  return [h, m].map(n => String(n).padStart(2, '0')).join(':') + ':' + s.toFixed(1).padStart(4, '0');
+}
+
+// Accepts 90, 1:30 or 00:01:30.0
+function parse(text) {
+  const parts = text.trim().split(':');
+  if (parts.length > 3 || parts.some(p => p === '' || isNaN(p) || p < 0)) return NaN;
+  return parts.reduce((total, part) => total * 60 + Number(part), 0);
+}
+
+function setRange(newStart, newEnd, moved) {
+  const max = video.duration;
+  start = Math.min(Math.max(newStart, 0), max);
+  end = Math.min(Math.max(newEnd, 0), max);
+  if (end - start < 1) {
+    if (moved === 'end') start = Math.max(end - 1, 0), end = Math.max(end, start + 1);
+    else end = Math.min(start + 1, max), start = Math.min(start, end - 1);
+  }
+  $('start').value = format(start);
+  $('end').value = format(end);
+  $('startRange').value = start;
+  $('endRange').value = end;
+  $('fill').style.left = (start / max * 100) + '%';
+  $('fill').style.right = (100 - end / max * 100) + '%';
+  $('length').textContent = format(end - start);
+  $('selection').textContent = format(start) + ' to ' + format(end);
+}
+
+async function showPlayers(id) {
+  await apiReady;
+  if (player) {
+    if (playerReady) player.cueVideoById(id);
+    if (clipReady) clipPlayer.cueVideoById({ videoId: id, startSeconds: start });
+    return;
+  }
+  const create = (element, onReady) => new YT.Player(element, {
+    videoId: video.id,
+    playerVars: { rel: 0, playsinline: 1 },
+    events: { onReady }
+  });
+  player = create('player', () => { playerReady = true; });
+  clipPlayer = create('clipPlayer', () => { clipReady = true; });
+}
+
+// Shows the frame at the given time while a slider is being dragged.
+function showFrame(seconds) {
+  if (!clipReady) return;
+  clipPlayer.seekTo(seconds, true);
+  clipPlayer.pauseVideo();
+}
+
+function playSelection() {
+  if (!clipReady) return;
+  if (playerReady) player.pauseVideo();
+  clipPlayer.loadVideoById({ videoId: video.id, startSeconds: start });
+}
+
+// Keeps the second player inside the selection, repeating it.
+setInterval(() => {
+  if (!clipReady) return;
+  const state = clipPlayer.getPlayerState();
+  if (state !== YT.PlayerState.PLAYING && state !== YT.PlayerState.ENDED) return;
+  const time = clipPlayer.getCurrentTime();
+  // The margin allows for YouTube starting slightly before the requested time.
+  if (state === YT.PlayerState.ENDED || time >= end || time < start - 3) {
+    clipPlayer.seekTo(start, true);
+    clipPlayer.playVideo();
+  }
+}, 200);
+
+$('load').onsubmit = async event => {
+  event.preventDefault();
+  $('loadButton').disabled = true;
+  say('Reading the video…');
+  try {
+    const url = $('url').value;
+    video = { ...await api('/info', { url }), url };
+    $('editor').hidden = false;
+    $('title').textContent = video.title;
+    $('quality').replaceChildren(...video.qualities.map(q => new Option(q + 'p' + (q > 1080 ? ' (may not play everywhere)' : ''), q)));
+    $('quality').value = video.qualities.find(q => q <= 1080);
+    $('startRange').max = $('endRange').max = video.duration;
+    setRange(0, video.duration);
+    $('total').textContent = format(video.duration);
+    $('save').hidden = true;
+    showPlayers(video.id);
+    say('Choose the start and end, then create the clip.');
+  } catch (error) {
+    say(error.message, true);
+  }
+  $('loadButton').disabled = false;
+};
+
+$('startRange').oninput = e => { setRange(Number(e.target.value), end, 'start'); showFrame(start); };
+$('endRange').oninput = e => { setRange(start, Number(e.target.value), 'end'); showFrame(end); };
+// Slider released: play what is now selected.
+$('startRange').onchange = $('endRange').onchange = playSelection;
+
+for (const side of ['start', 'end']) {
+  $(side).onchange = e => {
+    const value = parse(e.target.value);
+    if (isNaN(value)) return setRange(start, end);
+    side === 'start' ? setRange(value, end, side) : setRange(start, value, side);
+    playSelection();
+  };
+}
+
+$('setStart').onclick = () => { if (playerReady) { setRange(player.getCurrentTime(), end, 'start'); playSelection(); } };
+$('setEnd').onclick = () => { if (playerReady) { setRange(start, player.getCurrentTime(), 'end'); playSelection(); } };
+$('preview').onclick = playSelection;
+
+$('quit').onclick = async () => {
+  try {
+    await api('/quit', {});
+    document.querySelector('main').textContent = 'Video Cutter has stopped. You can close this tab.';
+    document.querySelector('header').hidden = true;
+  } catch (error) {
+    say(error.message, true);
+  }
+};
+
+$('create').onclick = async () => {
+  const busy = on => { $('create').disabled = $('loadButton').disabled = $('quit').disabled = on; };
+  busy(true);
+  $('save').hidden = true;
+  $('progress').hidden = false;
+  $('progress').removeAttribute('value');
+  say('Creating your clip… keep this page open.');
+  try {
+    const { job } = await api('/cut', {
+      url: video.url, start, end,
+      quality: Number($('quality').value), exact: $('mode').value === 'exact'
+    });
+    let state;
+    do {
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      state = await api('/status/' + job);
+      if (state.percent > 0) $('progress').value = state.percent;
+    } while (state.status === 'working');
+    if (state.status === 'error') throw new Error(state.error);
+    $('save').href = '/file/' + job;
+    $('save').hidden = false;
+    $('save').click();
+    say('Done. Also saved in the "downloads" folder as ' + state.file);
+  } catch (error) {
+    say(error.message, true);
+  }
+  $('progress').hidden = true;
+  busy(false);
+};
+</script>
+</body>
+</html>
