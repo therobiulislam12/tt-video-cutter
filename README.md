@@ -4,7 +4,7 @@ Cut part of a YouTube video and save it as an MP4. It runs only on your computer
 
 ## Use it
 
-1. Double-click `start.bat`. The first run installs the tools.
+1. Double-click `start.bat`. The first run installs everything and adds a desktop shortcut.
 2. Paste a YouTube link and click **Load video**.
 3. Set the start and end, then click **Create clip**.
 
@@ -12,7 +12,7 @@ Clips are saved in the `downloads` folder.
 
 The app runs in the background with no window. Click **Quit** on the page to stop it.
 
-After the first run, open it with the **Video Cutter** shortcut. You can copy the shortcut to your desktop.
+After the first run, open it with the **Video Cutter** shortcut on your desktop.
 
 ## Cut types
 
@@ -25,11 +25,11 @@ Run `update.bat`, then start the app again.
 
 ## Needs
 
-Windows, plus these two free programs. Install them before the first run:
+Windows 10 or 11 and an internet connection.
 
-- Python 3.10 or newer, from https://www.python.org/downloads/ (tick **Add python.exe to PATH**)
-- Node.js 22 or newer, from https://nodejs.org/
+The first run checks for Python (3.10 or newer) and Node.js (22 or newer). If one is missing, it asks before installing it. If that fails, install them yourself and run `start.bat` again:
 
-The first run also needs an internet connection.
+- https://www.python.org/downloads/
+- https://nodejs.org/
 
 Only download videos you own or have permission to use.
